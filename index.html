@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bloco de Recados com Emojis</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#7c3aed; --muted:#98a0b3; --text:#e6eef8;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:linear-gradient(180deg,#071025 0%, #081827 60%); color:var(--text);
+      min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .app{
+      width:100%; max-width:980px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03); border-radius:12px; padding:18px; box-shadow:0 10px 30px rgba(2,6,23,0.6);
+    }
+    header{display:flex; gap:12px; align-items:center; margin-bottom:12px}
+    .logo{
+      width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#06b6d4);
+      display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:20px;
+    }
+    h1{font-size:18px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .top{
+      display:flex; gap:12px; align-items:flex-start; margin-top:12px; flex-wrap:wrap;
+    }
+    .new-note{
+      flex:1; display:flex; gap:8px; align-items:flex-start;
+    }
+    textarea#noteText{
+      width:100%; height:100px; resize:vertical; min-height:64px; max-height:240px;
+      padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); color:var(--text); border:1px solid rgba(255,255,255,0.03);
+      font-size:14px; line-height:1.4;
+    }
+    .controls{display:flex; gap:8px; align-items:center}
+    button.btn{
+      appearance:none; border:0; padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600;
+      background:linear-gradient(180deg,var(--accent),#5b21b6); color:white;
+      box-shadow:0 6px 18px rgba(124,58,237,0.18);
+    }
+    button.ghost{
+      background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--text); padding:8px 10px;
+    }
+    .notes{
+      margin-top:16px; display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px;
+    }
+    .note{
+      background:var(--card); padding:12px; border-radius:10px; min-height:88px; display:flex; flex-direction:column;
+      gap:8px; position:relative; border:1px solid rgba(255,255,255,0.02);
+    }
+    .note .text{white-space:pre-wrap; overflow:auto; color:var(--text); font-size:14px; flex:1}
+    .note .meta{display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--muted)}
+    .note .actions{display:flex; gap:6px}
+    .note small.tag{background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:999px}
+    .note .edit-area{display:none; flex-direction:column; gap:8px}
+    .note.editing .text{display:none}
+    .note.editing .edit-area{display:flex}
+    .search-row{display:flex; gap:8px; align-items:center; margin-top:12px; flex-wrap:wrap}
+    input.search{
+      background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03); color:var(--text); padding:8px 10px; border-radius:8px;
+      width:260px;
+    }
+    .toolbar{display:flex; gap:8px; align-items:center; margin-left:auto}
+    .empty{padding:30px; text-align:center; color:var(--muted); border:1px dashed rgba(255,255,255,0.02); border-radius:8px}
+    footer{margin-top:14px; text-align:right; color:var(--muted); font-size:12px}
+
+    /* Emoji picker styles */
+    .emoji-wrap{margin-top:8px; display:flex; gap:8px; align-items:flex-start; flex-direction:column}
+    .emoji-bar{display:flex; gap:6px; align-items:center}
+    .emoji-bar button.cat{
+      background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--text); padding:6px 8px; border-radius:8px; cursor:pointer;
+    }
+    .emoji-bar input.emoji-search{
+      margin-left:auto; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03); color:var(--text); padding:6px 8px; border-radius:8px;
+      width:160px;
+    }
+    .emoji-panel{
+      width:100%; max-height:170px; overflow:auto; background:rgba(255,255,255,0.01); border:1px solid rgba(255,255,255,0.03);
+      padding:8px; border-radius:8px; display:grid; grid-template-columns:repeat(auto-fill,minmax(30px,1fr)); gap:6px;
+    }
+    .emoji-btn{
+      font-size:18px; background:transparent; border:0; padding:6px; border-radius:6px; cursor:pointer;
+      transition:transform .06s; line-height:1;
+    }
+    .emoji-btn:hover{transform:scale(1.08); background:rgba(255,255,255,0.02)}
+    .emoji-toggle{display:flex; gap:6px; align-items:center}
+    .small{font-size:12px;color:var(--muted)}
+
+    @media(max-width:560px){
+      header{flex-direction:row; gap:8px}
+      .logo{width:48px;height:48px}
+      .emoji-panel{max-height:120px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" aria-live="polite">
+    <header>
+      <div class="logo">NR</div>
+      <div>
+        <h1>Bloco de Recados com Emojis</h1>
+        <p class="lead">Escreva recados rápidos e adicione emojis com o teclado abaixo</p>
+      </div>
+    </header>
+
+    <div class="top">
+      <div class="new-note" style="flex-basis:60%">
+        <div style="width:100%">
+          <textarea id="noteText" placeholder="Escreva seu recado aqui..."></textarea>
+
+          <div class="emoji-wrap" aria-hidden="false">
+            <div class="emoji-bar" role="toolbar" aria-label="Categorias de emoji">
+              <button class="cat" data-cat="recent" title="Recentes">🕘</button>
+              <button class="cat" data-cat="smile" title="Sorrisos">😊</button>
+              <button class="cat" data-cat="people" title="Pessoas">🧑</button>
+              <button class="cat" data-cat="nature" title="Natureza">🌿</button>
+              <button class="cat" data-cat="food" title="Comida">🍔</button>
+              <button class="cat" data-cat="activities" title="Atividades">⚽</button>
+              <button class="cat" data-cat="travel" title="Viagem">✈️</button>
+              <button class="cat" data-cat="objects" title="Objetos">📦</button>
+              <button class="cat" data-cat="symbols" title="Símbolos">🔣</button>
+              <input class="emoji-search" id="emojiSearch" placeholder="Buscar emoji" aria-label="Buscar emoji" />
+            </div>
+
+            <div class="emoji-panel" id="emojiPanel" role="list">
+              <!-- emojis gerados por JS -->
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+              <div class="small">Toque ou clique para inserir</div>
+              <button class="ghost" id="toggleEmoji" title="Ocultar teclado">Ocultar</button>
+              <button class="ghost" id="clearRecent" title="Limpar recentes">Limpar recentes</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls" style="flex-direction:column">
+          <button class="btn" id="addBtn">Salvar</button>
+          <button class="ghost" id="clearBtn" title="Limpar campo">Limpar</button>
+        </div>
+      </div>
+
+      <div style="flex-basis:35%; min-width:220px;">
+        <div class="search-row">
+          <input class="search" id="search" placeholder="Buscar recados ou tags" />
+          <div class="toolbar">
+            <button class="ghost" id="sortBtn" title="Ordenar por data">Ordenar</button>
+            <button class="ghost" id="clearAllBtn" title="Apagar todos os recados">Apagar todos</button>
+          </div>
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--muted)">
+          Dica: use linhas começando com # para criar uma tag. Exemplo: #compras
+        </div>
+      </div>
+    </div>
+
+    <div class="notes" id="notes"></div>
+
+    <div id="empty" class="empty" style="display:none">Nenhum recado ainda. Escreva algo e clique em Salvar.</div>
+
+    <footer>Recados salvos localmente no seu navegador</footer>
+  </div>
+
+  <script>
+    const KEY = 'bloco_recados_v1';
+    const RECENT_KEY = 'bloco_recados_recent_emoji';
+    let notes = JSON.parse(localStorage.getItem(KEY) || '[]');
+    let recentEmojis = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    let sortAsc = false;
+
+    const notesEl = document.getElementById('notes');
+    const emptyEl = document.getElementById('empty');
+    const noteText = document.getElementById('noteText');
+    const addBtn = document.getElementById('addBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const searchInput = document.getElementById('search');
+    const sortBtn = document.getElementById('sortBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    const emojiPanel = document.getElementById('emojiPanel');
+    const emojiSearch = document.getElementById('emojiSearch');
+    const catButtons = document.querySelectorAll('.cat');
+    const toggleEmoji = document.getElementById('toggleEmoji');
+    const clearRecent = document.getElementById('clearRecent');
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(notes));
+    }
+    function saveRecent(){
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recentEmojis.slice(0,24)));
+    }
+
+    function parseTags(text){
+      const tags = [];
+      text.split('\\n').forEach(line=>{
+        const m = line.trim().match(/^#([\\w-]+)/);
+        if(m) tags.push(m[1]);
+      });
+      return tags;
+    }
+
+    function render(filter = '') {
+      notesEl.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+      const list = notes.filter(n=>{
+        if(!q) return true;
+        return n.text.toLowerCase().includes(q) || (n.tags||[]).some(t=>t.toLowerCase().includes(q));
+      }).slice();
+
+      list.sort((a,b)=> sortAsc ? a.createdAt - b.createdAt : b.createdAt - a.createdAt);
+
+      if(list.length === 0){
+        emptyEl.style.display = 'block';
+      } else {
+        emptyEl.style.display = 'none';
+      }
+
+      list.forEach(n=>{
+        const card = document.createElement('div');
+        card.className = 'note';
+        card.dataset.id = n.id;
+
+        const textDiv = document.createElement('div');
+        textDiv.className = 'text';
+        textDiv.textContent = n.text;
+
+        const editArea = document.createElement('div');
+        editArea.className = 'edit-area';
+        const ta = document.createElement('textarea');
+        ta.value = n.text;
+        ta.style.minHeight = '80px';
+        ta.style.padding = '8px';
+        ta.style.borderRadius = '8px';
+        ta.style.background = 'rgba(255,255,255,0.02)';
+        ta.style.color = 'inherit';
+        ta.style.border = '1px solid rgba(255,255,255,0.03)';
+        editArea.appendChild(ta);
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+
+        const left = document.createElement('div');
+        if((n.tags||[]).length){
+          const tag = document.createElement('small');
+          tag.className = 'tag';
+          tag.textContent = n.tags.join(', ');
+          left.appendChild(tag);
+        }
+
+        const date = document.createElement('div');
+        date.textContent = new Date(n.createdAt).toLocaleString();
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.className = 'ghost';
+        editBtn.textContent = 'Editar';
+        editBtn.onclick = ()=> toggleEdit(card, n.id, ta);
+
+        const saveBtn = document.createElement('button');
+        saveBtn.className = 'btn';
+        saveBtn.textContent = 'Salvar';
+        saveBtn.style.display = 'none';
+        saveBtn.onclick = ()=> saveEdit(card, n.id, ta.value);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'ghost';
+        delBtn.textContent = 'Apagar';
+        delBtn.onclick = ()=> { if(confirm('Confirma exclusão do recado?')) deleteNote(n.id); };
+
+        actions.appendChild(editBtn);
+        actions.appendChild(saveBtn);
+        actions.appendChild(delBtn);
+
+        meta.appendChild(left);
+        meta.appendChild(date);
+        meta.appendChild(actions);
+
+        card.appendChild(textDiv);
+        card.appendChild(editArea);
+        card.appendChild(meta);
+
+        notesEl.appendChild(card);
+
+        function toggleEdit(cardEl, id, taEl){
+          const editing = cardEl.classList.toggle('editing');
+          editBtn.style.display = editing ? 'none' : '';
+          saveBtn.style.display = editing ? '' : 'none';
+          if(editing) taEl.focus();
+          else taEl.value = n.text;
+        }
+
+        function saveEdit(cardEl, id, newText){
+          const idx = notes.findIndex(x=>x.id===id);
+          if(idx===-1) return;
+          notes[idx].text = newText.trim();
+          notes[idx].tags = parseTags(notes[idx].text);
+          notes[idx].updatedAt = Date.now();
+          save();
+          render(searchInput.value);
+        }
+      });
+    }
+
+    function addNote(){
+      const text = noteText.value.trim();
+      if(!text) return alert('Escreva algum recado antes de salvar.');
+      const note = {
+        id: Math.random().toString(36).slice(2,10),
+        text,
+        tags: parseTags(text),
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      notes.push(note);
+      save();
+      noteText.value = '';
+      render(searchInput.value);
+    }
+
+    function deleteNote(id){
+      notes = notes.filter(n=>n.id !== id);
+      save();
+      render(searchInput.value);
+    }
+
+    addBtn.addEventListener('click', addNote);
+    clearBtn.addEventListener('click', ()=> noteText.value = '');
+    searchInput.addEventListener('input', ()=> render(searchInput.value));
+    sortBtn.addEventListener('click', ()=>{
+      sortAsc = !sortAsc;
+      sortBtn.textContent = sortAsc ? 'Ordenar antigo' : 'Ordenar novo';
+      render(searchInput.value);
+    });
+    clearAllBtn.addEventListener('click', ()=>{
+      if(!confirm('Apagar todos os recados? Esta ação é irreversível.')) return;
+      notes = [];
+      save();
+      render();
+    });
+
+    // ---------- Emoji data e lógica ----------
+    // Conjunto reduzido de emojis por categoria para manter o arquivo pequeno e funcional
+    const EMOJI_CATS = {
+      recent: [],
+      smile: ['😀','😃','😄','😁','😆','🙂','😉','😊','😍','🤩','🤗','🤔','😅','😂','🤣'],
+      people: ['👋','🤝','👍','👎','👏','🙌','🙏','✌️','🤞','🤟','🤘','💪','🧑','👨','👩'],
+      nature: ['🌱','🌿','☘️','🌷','🌻','🌼','🌸','🌞','🌝','🌛','🌈','🌧️','❄️','🔥','💧'],
+      food: ['🍎','🍊','🍌','🍉','🍓','🍔','🍕','🍣','🍩','🍪','☕','🍺','🍷','🍫','🍿'],
+      activities: ['⚽','🏀','🏈','🎾','🏓','🏸','🏒','🏄‍♂️','🏊‍♀️','🚴‍♀️','🎮','🎸','🎧','🎬','🎲'],
+      travel: ['✈️','🚗','🚆','🛳️','🏝️','🏕️','🗺️','🧳','📍','🏨','⛽','🛩️','🚀','🛰️','🗽'],
+      objects: ['📱','💻','⌚','📷','🔑','💡','📦','📝','📚','🔨','🔧','🧰','🛠️','💼','🗄️'],
+      symbols: ['❤️','💔','🔥','✨','✔️','❌','🔔','💯','⚠️','⭐','⭕','✅','❓','➕','➖']
+    };
+
+    // Inicializa painel com recentes
+    function getCategory(cat){
+      if(cat === 'recent') return recentEmojis.length ? recentEmojis : EMOJI_CATS.smile;
+      return EMOJI_CATS[cat] || [];
+    }
+
+    function renderEmojiPanel(cat = 'smile', filter = ''){
+      emojiPanel.innerHTML = '';
+      const list = getCategory(cat).filter(e => !filter || e.includes(filter) || e.toLowerCase().includes(filter));
+      if(list.length === 0){
+        const msg = document.createElement('div');
+        msg.className = 'small';
+        msg.textContent = 'Nenhum emoji encontrado';
+        emojiPanel.appendChild(msg);
+        return;
+      }
+      list.forEach(e=>{
+        const btn = document.createElement('button');
+        btn.className = 'emoji-btn';
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Emoji ' + e);
+        btn.textContent = e;
+        btn.onclick = ()=> insertEmoji(e);
+        emojiPanel.appendChild(btn);
+      });
+    }
+
+    function insertEmoji(emoji){
+      // insere na posição do cursor do textarea
+      const ta = noteText;
+      const start = ta.selectionStart || 0;
+      const end = ta.selectionEnd || 0;
+      const before = ta.value.slice(0, start);
+      const after = ta.value.slice(end);
+      ta.value = before + emoji + after;
+      const caret = start + emoji.length;
+      ta.focus();
+      ta.setSelectionRange(caret, caret);
+      // registra como recente
+      addRecent(emoji);
+    }
+
+    function addRecent(emoji){
+      recentEmojis = recentEmojis.filter(e=>e !== emoji);
+      recentEmojis.unshift(emoji);
+      recentEmojis = recentEmojis.slice(0,24);
+      saveRecent();
+      renderEmojiPanel('recent', emojiSearch.value.trim());
+    }
+
+    // Eventos de UI
+    catButtons.forEach(b=>{
+      b.addEventListener('click', ()=> {
+        const cat = b.dataset.cat;
+        renderEmojiPanel(cat, emojiSearch.value.trim());
+      });
+    });
+
+    emojiSearch.addEventListener('input', ()=>{
+      const q = emojiSearch.value.trim();
+      // tenta mostrar em recent primeiro, se houver termo vazio usa smile
+      renderEmojiPanel('recent', q);
+    });
+
+    toggleEmoji.addEventListener('click', ()=>{
+      const wrapper = document.querySelector('.emoji-wrap');
+      if(wrapper.style.display === 'none'){
+        wrapper.style.display = '';
+        toggleEmoji.textContent = 'Ocultar';
+      } else {
+        wrapper.style.display = 'none';
+        toggleEmoji.textContent = 'Mostrar';
+      }
+    });
+
+    clearRecent.addEventListener('click', ()=>{
+      if(confirm('Limpar emojis recentes?')) {
+        recentEmojis = [];
+        saveRecent();
+        renderEmojiPanel('recent', emojiSearch.value.trim());
+      }
+    });
+
+    // Inicializar painel com a categoria recent ou smile
+    renderEmojiPanel('recent');
+
+    // Permite inserir emoji também em cards de edição ao abrir, atualiza cursor para o campo correto
+    document.addEventListener('click', (e)=>{
+      const editTa = document.querySelector('.note.editing textarea');
+      if(editTa && e.target.classList.contains('emoji-btn')){
+        // se quisermos suportar edição inline, alternativa: inserir no note edit (não implementado para simplificar)
+      }
+    });
+
+    // inicializa
+    render();
+  </script>
+</body>
+</html>
